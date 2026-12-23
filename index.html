@@ -61,7 +61,7 @@
       <a class="hover:text-gold" href="#news">News</a>
     </nav>
     <div class="ml-auto flex items-center gap-3">
-      <span id="status" class="flex items-center gap-2 text-xs font-semibold text-gold"><span class="dot"></span><span id="statusText">Connecting</span></span>
+      <span id="status" class="flex items-center gap-2 text-xs font-semibold text-mute"><span class="dot"></span><span id="statusText">Loading</span></span>
       <input id="topSearch" type="search" placeholder="Search coin…" aria-label="Search coin" class="field !w-32 sm:!w-60 px-3 py-2 text-sm">
     </div>
   </div>
@@ -96,18 +96,21 @@
   <!-- SECTION 2: MARKETS -->
   <section id="markets">
     <div class="flex flex-wrap items-center gap-3 justify-between mb-4">
-      <div><h2 class="text-xl font-bold">Live Cryptocurrency Prices</h2><p class="text-xs text-gold font-semibold">Top 20 by market cap</p><p id="marketInfo" class="text-xs text-mute">Loading live prices…</p></div>
+      <div><h2 class="text-xl font-bold">Live Cryptocurrency Prices</h2><p class="text-xs text-gold font-semibold">Top 20 by market cap</p></div>
       <div class="flex gap-2 w-full sm:w-auto min-w-0">
         <input id="filter" type="search" placeholder="Filter: BTC, Solana…" aria-label="Filter coins" class="field !w-auto flex-1 min-w-0 sm:!w-56 px-3 py-2 text-sm">
-        <div class="seg bg-card rounded-xl p-1 flex shrink-0 whitespace-nowrap" id="curSeg"><button data-cur="usd" class="on">USD $</button><button data-cur="ngn">NGN ₦</button></div>
+        
       </div>
     </div>
-    <div class="panel overflow-hidden">
+    <div class="flex justify-center mb-3">
+      <div class="seg bg-card border border-line rounded-xl p-1 flex items-center whitespace-nowrap" id="curSeg"><button data-cur="usd" class="on !px-5">USD $</button><span class="text-mute px-1" aria-hidden="true">|</span><button data-cur="ngn" class="!px-5">NGN ₦</button></div>
+    </div>
+    <div class="panel overflow-hidden -mx-3 sm:mx-0">
       <div class="xscroll">
-        <table class="w-full text-xs md:text-sm whitespace-nowrap">
+        <table class="w-full text-[11px] md:text-sm whitespace-nowrap">
           <thead class="text-mute text-xs"><tr class="border-b border-line">
             <th class="text-left px-1.5 py-2.5 md:p-3 hidden md:table-cell">#</th>
-            <th class="text-left px-1.5 py-2.5 md:p-3 stick">Name</th>
+            <th class="text-left px-1.5 py-2.5 md:p-3 stick min-w-[140px]">Name</th>
             <th class="text-right px-1.5 py-2.5 md:p-3" data-sort="current_price"><button>Price</button></th>
             <th class="text-right px-1.5 py-2.5 md:p-3" data-sort="price_change_percentage_24h_in_currency"><button>24h %</button></th>
             <th class="text-right px-1.5 py-2.5 md:p-3">7d %</th>
@@ -119,14 +122,15 @@
         </table>
       </div>
     </div>
-    <p class="md:hidden text-xs text-mute mt-2 text-center">Swipe the table sideways if a column is cut off →</p>
+    <p id="marketInfo" class="text-xs text-mute mt-3 text-center">Loading live prices…</p>
+    <p class="md:hidden text-xs text-mute mt-1 text-center">Swipe the table sideways if a column is cut off →</p>
   </section>
 
   <!-- SECTION 3 -->
   <section aria-label="Trending and movers" class="grid md:grid-cols-3 gap-4">
     <div class="panel p-5"><h3 class="font-bold mb-3">🚀 Top Gainers (24h)</h3><ul id="gainers" class="space-y-1"></ul></div>
     <div class="panel p-5"><h3 class="font-bold mb-3">📉 Top Losers (24h)</h3><ul id="losers" class="space-y-1"></ul></div>
-    <div class="panel p-5"><h3 id="trendTitle" class="font-bold mb-3">🔥 Trending Searches</h3><ul id="trending" class="space-y-1"></ul></div>
+    <div class="panel p-5"><h3 class="font-bold">🔥 Trending Searches</h3><p class="text-xs text-mute mb-3">From CoinGecko. May include small, high-risk coins.</p><ul id="trending" class="space-y-1"></ul></div>
   </section>
 
   <!-- SECTION 1: NAIRA BOARD -->
@@ -257,7 +261,7 @@ const state = {
   coins: cached?.coins || [], live: false, failed: false, source: cached?.source || '', at: cached?.at || null,
   cur: 'usd', q: '', shown: 20, sortKey: 'market_cap', sortDir: -1, rateKind: 'official',
   rate: store.get('nc_rate') || CONFIG.fallbackOfficial, rateLive: false, rateAt: null,
-  p2p: CONFIG.p2p, p2pLive: false, history: [], historyReal: false, trending: null, side: 'buy'
+  p2p: CONFIG.p2p, p2pLive: false, history: [], historyReal: false, trending: store.get('nc_trending'), side: 'buy'
 };
 
 async function getJSON(url) {
@@ -275,17 +279,18 @@ const conv = v => state.cur === 'usd' ? v : v * state.rate;
 function price(usd) {
   if (usd == null) return '—';
   const v = conv(usd);
+  if (state.cur === 'ngn' && v >= 1000) return sym() + Math.round(v).toLocaleString('en-US');
   if (v >= 1) return sym() + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return sym() + v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
 }
 function compact(v, s) {
   if (v == null) return '—';
-  return s + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(v);
+  return s + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2, useGrouping: 'always' }).format(v);
 }
 const naira = v => '₦' + v.toLocaleString('en-NG', { maximumFractionDigits: 2 });
 function pct(v) {
   if (v == null || isNaN(v)) return '<span class="text-mute">—</span>';
-  return `<span class="${v >= 0 ? 'text-up' : 'text-down'} font-semibold">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(2)}%</span>`;
+  return `<span class="${v >= 0 ? 'text-up' : 'text-down'} font-semibold">${v >= 0 ? '▲' : '▼'}<span class="hidden md:inline"> </span>${Math.abs(v).toFixed(2)}%</span>`;
 }
 function icon(c, size = 24) {
   const letter = `<span class="rounded-full bg-line text-gold text-[10px] font-bold inline-flex items-center justify-center shrink-0" style="width:${size}px;height:${size}px">${esc(c.symbol.slice(0, 3).toUpperCase())}</span>`;
@@ -311,14 +316,14 @@ function renderTable() {
   $('coins').innerHTML = list.map(c => `
     <tr class="border-b border-line/60">
       <td class="p-3 text-mute hidden md:table-cell">${esc(c.market_cap_rank)}</td>
-      <td class="px-1.5 py-2.5 md:p-3 stick"><div class="flex items-center gap-1.5 md:gap-2">${icon(c, 20)}<div><div class="font-semibold max-w-[64px] sm:max-w-[120px] md:max-w-none truncate">${esc(c.name)}</div><div class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</div></div></div></td>
-      <td class="px-1.5 py-2.5 md:p-3 text-right font-semibold">${price(c.current_price)}</td>
-      <td class="px-1.5 py-2.5 md:p-3 text-right">${pct(c.price_change_percentage_24h_in_currency)}</td>
-      <td class="px-1.5 py-2.5 md:p-3 text-right">${pct(c.price_change_percentage_7d_in_currency)}</td>
+      <td class="px-1.5 py-2.5 md:p-3 stick min-w-[140px]"><div class="flex items-center gap-1.5 md:gap-2">${icon(c, 20)}<div><div class="font-semibold text-[13px] md:text-sm">${esc(c.name)}</div><div class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</div></div></div></td>
+      <td class="px-0.5 py-2.5 md:p-3 text-right font-semibold">${price(c.current_price)}</td>
+      <td class="px-0.5 py-2.5 md:p-3 text-right">${pct(c.price_change_percentage_24h_in_currency)}</td>
+      <td class="px-0.5 py-2.5 md:p-3 text-right">${pct(c.price_change_percentage_7d_in_currency)}</td>
       <td class="p-3 text-right hidden md:table-cell">${compact(conv(c.market_cap), sym())}</td>
       <td class="p-3 text-right hidden md:table-cell">${compact(conv(c.total_volume), sym())}</td>
       <td class="p-3 text-right hidden md:table-cell">${spark(c.sparkline_in_7d?.price, c.price_change_percentage_7d_in_currency >= 0)}</td>
-    </tr>`).join('') || `<tr><td colspan="8" class="p-8 text-center text-mute">${state.coins.length ? `No coin matches “${esc(state.q)}”.` : state.failed ? 'Could not load live prices. Retrying…' : 'Loading live prices…'}</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="8" class="p-8 text-center text-mute">${state.coins.length ? `No coin matches “${esc(state.q)}”.` : 'Loading live prices…'}</td></tr>`;
   document.querySelectorAll('th[data-sort]').forEach(th => {
     const on = th.dataset.sort === state.sortKey, b = th.firstElementChild;
     b.textContent = b.textContent.replace(/ [↑↓]$/, '') + (on ? (state.sortDir > 0 ? ' ↑' : ' ↓') : '');
@@ -336,16 +341,14 @@ function renderMovers() {
   const row = c => miniRow(c, c.current_price, c[k]);
   $('gainers').innerHTML = ranked.filter(c => c[k] > 0).slice(0, 5).map(row).join('') || '<li class="text-mute text-sm">No gainers right now.</li>';
   $('losers').innerHTML = ranked.filter(c => c[k] < 0).slice(-5).reverse().map(row).join('') || '<li class="text-mute text-sm">No losers right now.</li>';
-  // Trending ids come from CoinGecko; prices always come from the main table data
-  const found = (state.trending || []).map(id => state.coins.find(c => c.id === id)).filter(Boolean);
-  const trend = (found.length >= 3 ? found : [...state.coins].sort((a, b) => b.total_volume - a.total_volume))
-    .slice(0, 5).map(c => ({ ...c, price: c.current_price, chg: c[k] }));
-  $('trendTitle').textContent = found.length >= 3 ? '🔥 Trending Searches' : '🔥 Most Traded (24h)';
-  $('trending').innerHTML = trend.map(c => miniRow(c, c.price, c.chg)).join('');
+  // CoinGecko trending searches, leaving out coins already in the main table
+  const listed = new Set(state.coins.map(c => c.id));
+  const trend = (state.trending || []).filter(c => !listed.has(c.id)).slice(0, 5);
+  $('trending').innerHTML = trend.map(c => miniRow(c, c.price, c.chg)).join('') || '<li class="text-mute text-sm">Loading trending coins…</li>';
 }
 
 /* ---------- global stats ---------- */
-let globalData = null;
+let globalData = store.get('nc_global');
 function renderStats() {
   const g = globalData;
   const sum = k => state.coins.reduce((s, c) => s + (c[k] || 0), 0);
@@ -489,20 +492,23 @@ async function loadNews() {
 }
 
 /* ---------- data loaders ---------- */
+// Brief API failures stay "Live". Data older than 15 minutes shows its time instead.
+const STALE_MS = 15 * 60000;
 function setStatus() {
-  const [text, cls] = state.live ? ['Live', 'text-up'] : state.coins.length ? ['Delayed', 'text-gold'] : state.failed ? ['Offline', 'text-down'] : ['Connecting', 'text-gold'];
-  $('status').className = 'flex items-center gap-2 text-xs font-semibold ' + cls;
-  $('statusText').textContent = text;
+  const time = d => lagos(d, { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+  const fresh = state.at && Date.now() - state.at < STALE_MS;
+  $('status').className = 'flex items-center gap-2 text-xs font-semibold whitespace-nowrap ' + (fresh ? 'text-up' : 'text-mute');
+  $('statusText').textContent = fresh ? 'Live' : state.at ? `Updated ${time(state.at)}` : 'Loading';
   $('marketInfo').textContent = state.at
-    ? `${state.live ? 'Live' : 'Last saved'} prices from ${state.source} · ${lagos(state.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })} Lagos`
-    : state.failed ? 'Could not reach CoinGecko. Retrying…' : 'Loading live prices…';
+    ? `Last updated: ${lagos(state.at, { day: 'numeric', month: 'short' })}, ${time(state.at)} - Lagos · Source: CoinGecko`
+    : 'Loading live prices…';
 }
 function renderAll() { setStatus(); renderTable(); renderMovers(); renderStats(); renderRates(); drawChart(); renderTrade(); }
 
-let loading = false, retry;
+let loading = false;
 async function loadMarkets() {
   if (loading) return;
-  loading = true; clearTimeout(retry);
+  loading = true;
   let ok = false;
   try {
     const data = top20(await getJSON(`${CG}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h,7d`));
@@ -513,13 +519,14 @@ async function loadMarkets() {
     }
   } catch {}
   state.live = ok; state.failed = !ok; loading = false;
-  if (!ok) retry = setTimeout(loadMarkets, 30000);
   setStatus(); renderTable(); renderMovers(); renderStats();
 }
 async function loadExtras() {
-  try { globalData = (await getJSON(`${CG}/global`)).data; } catch {}
+  try { globalData = (await getJSON(`${CG}/global`)).data; store.set('nc_global', globalData); } catch {}
   try {
-    state.trending = (await getJSON(`${CG}/search/trending`)).coins.map(x => x.item.id);
+    const list = (await getJSON(`${CG}/search/trending`)).coins.map(({ item: i }) => ({ id: i.id, symbol: i.symbol, name: i.name, thumb: i.small,
+      price: parseFloat(String(i.data?.price ?? '').replace(/[^\d.e-]/g, '')) || null, chg: i.data?.price_change_percentage_24h?.usd }));
+    if (list.length) { state.trending = list; store.set('nc_trending', list); }
   } catch {}
   try {
     const t = (await getJSON(`${CG}/exchanges/luno/tickers?coin_ids=tether`)).tickers.find(t => t.target === 'NGN');
@@ -611,7 +618,7 @@ document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('cl
 function segment(id, attr, fn) {
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    [...$(id).children].forEach(c => c.classList.toggle('on', c === b));
+    $(id).querySelectorAll('button').forEach(c => c.classList.toggle('on', c === b));
     fn(b.dataset[attr]);
   });
 }
@@ -636,6 +643,7 @@ $('waitForm').addEventListener('submit', joinWaitlist);
 renderAll(); loadNews();
 loadSettings().then(loadRate).then(loadHistory); loadMarkets(); loadExtras();
 setInterval(() => { if (!document.hidden) loadMarkets(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMarkets(); });
 setInterval(renderAgo, 30000);
 setInterval(loadSettings, 5 * 60000);
 setInterval(loadExtras, 5 * 60000);
