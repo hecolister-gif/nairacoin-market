@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>NairaCoin Admin</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0B0E11; color:#fff; font:14px/1.5 Inter,system-ui,sans-serif; }
+  main { max-width:860px; margin:auto; padding:16px; }
+  section { background:#1A1E23; border:1px solid #2B3139; border-radius:16px; padding:18px; margin-bottom:16px; }
+  h1 span { color:#F0B90B; } h2 { margin:0 0 12px; font-size:16px; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+  label { display:block; font-size:12px; color:#8B949E; }
+  input,select,textarea { width:100%; margin-top:4px; padding:10px; background:#0B0E11; color:#fff; border:1px solid #2B3139; border-radius:10px; font:inherit; }
+  button { background:#F0B90B; color:#0B0E11; border:0; border-radius:10px; padding:10px 18px; font-weight:700; cursor:pointer; margin:12px 8px 0 0; }
+  button.alt { background:#2B3139; color:#fff; }
+  .note { color:#8B949E; font-size:12px; }
+  .scroll { overflow-x:auto; } table { width:100%; border-collapse:collapse; white-space:nowrap; margin-top:12px; }
+  td,th { padding:8px; border-bottom:1px solid #2B3139; text-align:left; }
+  td select { margin:0; padding:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Naira<span>Coin</span> Admin</h1>
+  <p class="note">Anyone can open this page, but only a person with your GitHub token can change the live site. Never share the token or save it in the code.</p>
+
+  <section>
+    <h2>Trading desk</h2>
+    <div class="grid">
+      <label>Trading<select id="open"><option value="false">Closed</option><option value="true">Open</option></select></label>
+      <label>WhatsApp number (e.g. 2348012345678)<input id="whatsapp" inputmode="numeric"></label>
+      <label>Customer BUYS at (₦ per USDT)<input id="buyRate" type="number"></label>
+      <label>Customer SELLS at (₦ per USDT)<input id="sellRate" type="number"></label>
+      <label>Minimum (USDT)<input id="min" type="number"></label>
+      <label>Maximum (USDT)<input id="max" type="number"></label>
+      <label>Service fee (%)<input id="feePct" type="number" step="0.1"></label>
+      <label>Networks (comma separated)<input id="networks"></label>
+    </div>
+    <p id="margin" class="note"></p>
+  </section>
+
+  <section>
+    <h2>Market rates and announcement</h2>
+    <div class="grid">
+      <label>Black market sell (₦)<input id="blackSell" type="number"></label>
+      <label>Black market buy (₦)<input id="blackBuy" type="number"></label>
+      <label>P2P backup (₦)<input id="p2p" type="number"></label>
+      <label>Official fallback (₦)<input id="fallbackOfficial" type="number"></label>
+      <label>Rates date<input id="manualAsOf"></label>
+    </div>
+    <label style="margin-top:12px">Announcement banner (leave empty to hide)<textarea id="notice" rows="2"></textarea></label>
+  </section>
+
+  <section>
+    <h2>Publish to the site</h2>
+    <div class="grid">
+      <label>GitHub username<input id="owner" autocomplete="off"></label>
+      <label>Repository name<input id="repo" autocomplete="off"></label>
+      <label>Branch<input id="branch" value="main"></label>
+      <label>Fine-grained token<input id="token" type="password" autocomplete="off"></label>
+    </div>
+    <button id="publish">Publish changes</button><button id="download" class="alt">Download settings.json</button>
+    <p id="msg" role="status"></p>
+    <p class="note">Create the token on GitHub: Settings → Developer settings → Fine-grained tokens. Give it only this repository, with “Contents: Read and write”, and an expiry date.</p>
+  </section>
+
+  <section>
+    <h2>Order book</h2>
+    <p class="note">Copy orders from WhatsApp here. Saved only in this browser, never uploaded. Export often as a backup.</p>
+    <div class="grid">
+      <label>Reference<input id="oRef"></label>
+      <label>Customer<input id="oName"></label>
+      <label>Type<select id="oSide"><option>Buy</option><option>Sell</option></select></label>
+      <label>USDT<input id="oUsdt" type="number"></label>
+      <label>Rate (₦)<input id="oRate" type="number"></label>
+    </div>
+    <button id="add">Add order</button><button id="csv" class="alt">Export CSV</button>
+    <p id="totals"></p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Ref</th><th>Customer</th><th>Type</th><th>USDT</th><th>Naira</th><th>Status</th><th></th></tr></thead><tbody id="orders"></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULTS = { fallbackOfficial: 1399, black: { buy: 1520, sell: 1530 }, p2p: 1505, manualAsOf: '23 Dec 2026', notice: '',
+  trade: { open: false, whatsapp: '', buyRate: 1540, sellRate: 1500, min: 10, max: 2000, feePct: 0, networks: ['TRC20', 'BEP20'] } };
+const NUMS = ['buyRate', 'sellRate', 'min', 'max', 'feePct'];
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+
+/* ----- settings ----- */
+function fill(c) {
+  const t = { ...DEFAULTS.trade, ...c.trade }, b = { ...DEFAULTS.black, ...c.black }, all = { ...DEFAULTS, ...c };
+  $('open').value = String(t.open); $('whatsapp').value = t.whatsapp; $('networks').value = t.networks.join(', ');
+  NUMS.forEach(k => $(k).value = t[k]);
+  $('blackSell').value = b.sell; $('blackBuy').value = b.buy;
+  ['p2p', 'fallbackOfficial', 'manualAsOf', 'notice'].forEach(k => $(k).value = all[k]);
+  margin();
+}
+function collect() {
+  const trade = { open: $('open').value === 'true', whatsapp: $('whatsapp').value.replace(/\D/g, ''),
+    networks: $('networks').value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) };
+  NUMS.forEach(k => trade[k] = Number($(k).value));
+  const c = { trade, black: { sell: Number($('blackSell').value), buy: Number($('blackBuy').value) },
+    p2p: Number($('p2p').value), fallbackOfficial: Number($('fallbackOfficial').value),
+    manualAsOf: $('manualAsOf').value.trim(), notice: $('notice').value.trim() };
+  if ([trade.buyRate, trade.sellRate, c.black.sell, c.black.buy, c.p2p, c.fallbackOfficial].some(n => !(n > 0))) throw new Error('Every rate must be above zero.');
+  if (!(trade.min > 0 && trade.max >= trade.min)) throw new Error('Check the minimum and maximum.');
+  if (!(trade.feePct >= 0 && trade.feePct < 20)) throw new Error('Fee must be between 0 and 20%.');
+  if (trade.open && !/^234\d{10}$/.test(trade.whatsapp)) throw new Error('To open trading, enter a WhatsApp number starting with 234.');
+  if (!trade.networks.length) throw new Error('Add at least one network.');
+  return c;
+}
+function margin() {
+  const m = $('buyRate').value - $('sellRate').value;
+  $('margin').textContent = m > 0 ? `Your spread: ₦${m.toLocaleString()} per USDT.` : 'Warning: your selling rate must be higher than your buying rate, or you lose money.';
+}
+const say = (text, ok) => { $('msg').textContent = text; $('msg').style.color = ok ? '#16C784' : '#EA3943'; };
+
+$('publish').onclick = async () => {
+  try {
+    const c = collect(), owner = $('owner').value.trim(), repo = $('repo').value.trim(), branch = $('branch').value.trim(), token = $('token').value.trim();
+    if (!owner || !repo || !branch || !token) throw new Error('Fill in username, repository, branch and token.');
+    store.set('nc_repo', { owner, repo, branch });
+    $('publish').disabled = true; say('Publishing…', true);
+    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/settings.json`;
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+    const old = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, { headers, cache: 'no-store' });
+    if (!old.ok && old.status !== 404) throw new Error(`GitHub refused (${old.status}). Check the token and repository.`);
+    const sha = old.ok ? (await old.json()).sha : undefined;
+    const content = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(c, null, 2))));
+    const res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ message: 'Update site settings', content, sha, branch }) });
+    if (!res.ok) throw new Error(`Publish failed (${res.status}). Check token permissions and branch.`);
+    say('Published. The site updates in a few minutes.', true);
+  } catch (e) { say(e.message, false); }
+  $('publish').disabled = false;
+};
+function save(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('download').onclick = () => { try { save('settings.json', JSON.stringify(collect(), null, 2), 'application/json'); say('Downloaded. Upload it next to index.html.', true); } catch (e) { say(e.message, false); } };
+$('buyRate').oninput = $('sellRate').oninput = margin;
+
+/* ----- order book ----- */
+let orders = store.get('nc_orders', []);
+function renderOrders() {
+  $('orders').textContent = '';
+  orders.forEach((o, i) => {
+    const tr = document.createElement('tr');
+    [o.date, o.ref, o.name, o.side, o.usdt, '₦' + Math.round(o.usdt * o.rate).toLocaleString()].forEach(v => tr.insertCell().textContent = v);
+    const sel = document.createElement('select');
+    ['Pending', 'Paid', 'Completed', 'Cancelled'].forEach(s => sel.add(new Option(s, s, false, s === o.status)));
+    sel.onchange = () => { o.status = sel.value; persist(); };
+    tr.insertCell().append(sel);
+    const del = document.createElement('button');
+    del.textContent = 'Delete'; del.className = 'alt'; del.style.margin = 0;
+    del.onclick = () => { if (confirm('Delete this order?')) { orders.splice(i, 1); persist(); } };
+    tr.insertCell().append(del);
+    $('orders').append(tr);
+  });
+  const done = orders.filter(o => o.status === 'Completed');
+  const sum = side => done.filter(o => o.side === side).reduce((s, o) => s + o.usdt, 0);
+  $('totals').textContent = `Completed: ${done.length} orders · Sold to customers ${sum('Buy')} USDT · Bought from customers ${sum('Sell')} USDT`;
+}
+function persist() { if (!store.set('nc_orders', orders)) alert('This browser could not save. Export the CSV now.'); renderOrders(); }
+$('add').onclick = () => {
+  const usdt = Number($('oUsdt').value), rate = Number($('oRate').value), name = $('oName').value.trim();
+  if (!name || !(usdt > 0) || !(rate > 0)) return alert('Enter customer, USDT and rate.');
+  orders.unshift({ date: new Date().toLocaleDateString('en-GB'), ref: $('oRef').value.trim(), name, side: $('oSide').value, usdt, rate, status: 'Pending' });
+  ['oRef', 'oName', 'oUsdt', 'oRate'].forEach(id => $(id).value = '');
+  persist();
+};
+$('csv').onclick = () => {
+  const cell = v => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const rows = [['Date', 'Ref', 'Customer', 'Type', 'USDT', 'Rate', 'Naira', 'Status'], ...orders.map(o => [o.date, o.ref, o.name, o.side, o.usdt, o.rate, o.usdt * o.rate, o.status])];
+  save('orders.csv', rows.map(r => r.map(cell).join(',')).join('\n'), 'text/csv');
+};
+
+/* ----- start ----- */
+const saved = store.get('nc_repo', null);
+if (saved) ['owner', 'repo', 'branch'].forEach(k => $(k).value = saved[k]);
+fill(DEFAULTS); renderOrders();
+fetch('settings.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => j && fill(j)).catch(() => {});
+</script>
+</body>
+</html>

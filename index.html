@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NairaCoin Market - Live Crypto Prices &amp; Dollar to Naira Rate Today</title>
+<meta name="description" content="Live crypto prices in USD and Naira, Dollar to Naira rate today, converter, top gainers, losers and crypto news.">
+<meta property="og:title" content="NairaCoin Market - Live Crypto Prices &amp; Dollar to Naira Rate Today">
+<meta property="og:description" content="Live crypto prices in USD and Naira, plus official, street and P2P dollar rates.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0B0E11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F0B90B'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='bold' text-anchor='middle' fill='%230B0E11'%3E%E2%82%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = { theme: { extend: {
+    colors: { bg:'#0B0E11', card:'#1A1E23', line:'#2B3139', up:'#16C784', down:'#EA3943', gold:'#F0B90B', mute:'#8B949E' },
+    fontFamily: { sans: ['Inter','system-ui','sans-serif'] }
+  }}};
+</script>
+<style>
+  html { scroll-behavior:smooth; }
+  body { background:#0B0E11; color:#fff; font-family:Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+  section { scroll-margin-top:130px; }
+  .panel { background:#1A1E23; border:1px solid #2B3139; border-radius:16px; transition:border-color .2s, transform .2s, box-shadow .2s; }
+  .lift:hover { transform:translateY(-3px); border-color:#F0B90B66; box-shadow:0 12px 32px #0008; }
+  .field { background:#0B0E11; border:1px solid #2B3139; border-radius:12px; width:100%; outline:none; color:#fff; }
+  .field:focus { border-color:#F0B90B; }
+  .seg button { padding:6px 14px; border-radius:8px; font-size:13px; font-weight:600; color:#8B949E; }
+  .seg button.on { background:#F0B90B; color:#0B0E11; }
+  .dot { width:8px; height:8px; border-radius:50%; background:currentColor; animation:pulse 1.4s infinite; display:inline-block; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 currentColor} 70%{box-shadow:0 0 0 7px transparent} 100%{box-shadow:0 0 0 0 transparent} }
+  @media (prefers-reduced-motion:reduce){ .dot{animation:none} html{scroll-behavior:auto} }
+  th[data-sort] button:hover { color:#F0B90B; }
+  tbody tr:hover td { background:#22272e; }
+  .stick { position:sticky; left:0; background:#1A1E23; z-index:1; }
+  :focus-visible { outline:2px solid #F0B90B; outline-offset:2px; }
+</style>
+</head>
+<body class="antialiased">
+
+<!-- HEADER -->
+<header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-8 gap-y-3">
+    <a href="#top" class="flex items-center gap-2">
+      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#F0B90B"/><circle cx="16" cy="16" r="11" fill="none" stroke="#0B0E11" stroke-opacity=".35" stroke-width="1.5"/><text x="16" y="22" font-size="17" font-weight="800" text-anchor="middle" fill="#0B0E11">₦</text></svg>
+      <span class="text-xl font-extrabold tracking-tight">Naira<span class="text-gold">Coin</span></span>
+    </a>
+    <nav class="order-3 md:order-none w-full md:w-auto flex gap-6 text-sm font-semibold text-mute overflow-x-auto whitespace-nowrap">
+      <a class="hover:text-gold" href="#markets">Markets</a>
+      <a class="hover:text-gold" href="#naira">Naira Rate</a>
+      <a class="hover:text-gold" href="#converter">Converter</a>
+      <a class="hover:text-gold" href="#trade">Buy/Sell</a>
+      <a class="hover:text-gold" href="#news">News</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-3">
+      <span id="status" class="flex items-center gap-2 text-xs font-semibold text-gold"><span class="dot"></span><span id="statusText">Connecting</span></span>
+      <input id="topSearch" type="search" placeholder="Search coin…" aria-label="Search coin" class="field !w-32 sm:!w-60 px-3 py-2 text-sm">
+    </div>
+  </div>
+</header>
+
+<main id="top" class="max-w-7xl mx-auto px-4 py-6 space-y-12">
+
+  <div id="notice" hidden class="panel !border-gold/60 text-gold text-sm font-semibold px-4 py-3"></div>
+
+  <!-- HERO -->
+  <div>
+    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Live Crypto Prices &amp; Dollar to Naira Rate</h1>
+    <p class="text-mute mt-1 mb-5 text-sm">Markets for Nigeria and the world, in USD and Naira.</p>
+    <div class="grid lg:grid-cols-5 gap-4">
+      <div class="lg:col-span-2 lg:order-2 panel p-6 !border-gold/50 bg-gradient-to-br from-gold/10 to-transparent">
+        <p class="text-sm font-semibold text-gold">Dollar to Naira Today</p>
+        <div class="flex items-end flex-wrap gap-x-3 mt-2">
+          <span id="heroRate" class="text-4xl md:text-5xl font-extrabold">₦—</span><span class="text-mute font-semibold pb-1">/ $1</span>
+        </div>
+        <p id="heroChange" class="mt-2 text-sm font-semibold text-mute">—</p>
+        <p class="mt-3 text-xs text-mute"><span id="heroSource">Loading rate…</span> · <span id="heroAgo"></span></p>
+      </div>
+      <div class="lg:col-span-3 lg:order-1 grid grid-cols-2 gap-4 order-first">
+        <div class="panel lift p-4"><p class="text-xs text-mute">Total Market Cap</p><p id="sCap" class="text-xl md:text-2xl font-bold mt-1">—</p><p id="sCapChg" class="text-xs font-semibold"></p></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">24h Volume</p><p id="sVol" class="text-xl md:text-2xl font-bold mt-1">—</p></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">BTC Dominance</p><p id="sDom" class="text-xl md:text-2xl font-bold mt-1">—</p><div class="h-1.5 bg-line rounded mt-2"><div id="domBar" class="h-1.5 bg-gold rounded" style="width:0"></div></div></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">Active Coins</p><p id="sCoins" class="text-xl md:text-2xl font-bold mt-1">—</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: MARKETS -->
+  <section id="markets">
+    <div class="flex flex-wrap items-center gap-3 justify-between mb-4">
+      <div><h2 class="text-xl font-bold">Live Cryptocurrency Prices</h2><p id="marketInfo" class="text-xs text-mute">Loading live prices…</p></div>
+      <div class="flex gap-3 w-full sm:w-auto">
+        <input id="filter" type="search" placeholder="Filter: BTC, Solana…" aria-label="Filter coins" class="field px-3 py-2 text-sm sm:!w-56">
+        <div class="seg bg-card rounded-xl p-1 flex whitespace-nowrap" id="curSeg"><button data-cur="usd" class="on">USD $</button><button data-cur="ngn">NGN ₦</button></div>
+      </div>
+    </div>
+    <div class="panel overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm whitespace-nowrap">
+          <thead class="text-mute text-xs"><tr class="border-b border-line">
+            <th class="text-left p-3 hidden sm:table-cell">#</th>
+            <th class="text-left p-3 stick">Name</th>
+            <th class="text-right p-3" data-sort="current_price"><button>Price</button></th>
+            <th class="text-right p-3" data-sort="price_change_percentage_24h_in_currency"><button>24h %</button></th>
+            <th class="text-right p-3">7d %</th>
+            <th class="text-right p-3" data-sort="market_cap"><button>Market Cap</button></th>
+            <th class="text-right p-3">Volume 24h</th>
+            <th class="text-right p-3">Last 7 Days</th>
+          </tr></thead>
+          <tbody id="coins"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="text-center mt-4"><button id="more" class="bg-gold text-bg font-bold rounded-xl px-8 py-3 hover:brightness-110">Load More</button></div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section aria-label="Trending and movers" class="grid md:grid-cols-3 gap-4">
+    <div class="panel p-5"><h3 class="font-bold mb-3">🚀 Top Gainers (24h)</h3><ul id="gainers" class="space-y-1"></ul></div>
+    <div class="panel p-5"><h3 class="font-bold mb-3">📉 Top Losers (24h)</h3><ul id="losers" class="space-y-1"></ul></div>
+    <div class="panel p-5"><h3 class="font-bold mb-3">🔥 Trending Searches</h3><ul id="trending" class="space-y-1"></ul></div>
+  </section>
+
+  <!-- SECTION 1: NAIRA BOARD -->
+  <section id="naira">
+    <h2 class="text-xl font-bold">Naira to Dollar Live Board</h2>
+    <p id="lastUpdated" class="text-xs text-mute mb-4">Last updated: —</p>
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div id="converter" class="panel p-5 md:p-6 scroll-mt-32">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-bold">Converter</h3>
+          <div class="seg bg-bg rounded-xl p-1" id="rateSeg" aria-label="Rate used by converter">
+            <button data-rate="official" class="on">Official</button><button data-rate="black">Street</button><button data-rate="p2p">P2P</button>
+          </div>
+        </div>
+        <label class="text-xs text-mute" for="ngnIn">Naira → Dollar</label>
+        <div class="flex items-center gap-3 mt-1">
+          <input id="ngnIn" inputmode="decimal" class="field px-4 py-3 text-lg font-semibold" value="100,000" aria-label="Amount in naira">
+          <output id="ngnOut" class="w-2/5 text-right text-base sm:text-lg font-bold text-up break-all">—</output>
+        </div>
+        <label class="text-xs text-mute block mt-4" for="usdIn">Dollar → Naira</label>
+        <div class="flex items-center gap-3 mt-1">
+          <input id="usdIn" inputmode="decimal" class="field px-4 py-3 text-lg font-semibold" value="100" aria-label="Amount in dollars">
+          <output id="usdOut" class="w-2/5 text-right text-base sm:text-lg font-bold text-gold break-all">—</output>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-4">
+          <button data-amt="100" class="quick panel lift py-2 font-semibold">$100</button>
+          <button data-amt="500" class="quick panel lift py-2 font-semibold">$500</button>
+          <button data-amt="1000" class="quick panel lift py-2 font-semibold">$1,000</button>
+        </div>
+        <p id="convNote" class="text-xs text-mute mt-3"></p>
+      </div>
+
+      <div class="panel p-5 md:p-6">
+        <div class="flex justify-between items-baseline mb-2"><h3 class="font-bold">USD/NGN · last 7 days</h3><span id="chartTag" class="text-xs text-mute"></span></div>
+        <div class="relative">
+          <canvas id="chart" class="w-full" style="height:260px" role="img" aria-label="Dollar to Naira rate over the last 7 days"></canvas>
+          <div id="tip" class="hidden absolute pointer-events-none bg-bg border border-line rounded-lg px-2 py-1 text-xs whitespace-nowrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt-4 p-5">
+      <h3 class="font-bold mb-3">Street vs Official vs P2P</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm">
+          <thead class="text-mute text-xs"><tr class="border-b border-line">
+            <th class="text-left py-2">Per $1</th><th class="text-right px-2">Official</th><th class="text-right px-2">Black market</th><th class="text-right px-2">P2P (USDT)</th></tr></thead>
+          <tbody id="rateTable"></tbody>
+        </table>
+      </div>
+      <p id="rateNote" class="text-xs text-mute mt-3"></p>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="news">
+    <div class="flex justify-between items-baseline mb-4"><h2 class="text-xl font-bold">Crypto News</h2><span id="newsTag" class="text-xs text-mute"></span></div>
+    <div id="newsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </section>
+  <!-- BUY / SELL -->
+  <section id="trade">
+    <h2 class="text-xl font-bold mb-4">Buy / Sell USDT (digital dollar)</h2>
+    <div class="grid lg:grid-cols-2 gap-4">
+      <form id="tradeForm" class="panel p-5 md:p-6 space-y-3" novalidate>
+        <div class="seg bg-bg rounded-xl p-1 flex" id="tradeSeg">
+          <button type="button" data-side="buy" class="on flex-1">Buy with Naira</button><button type="button" data-side="sell" class="flex-1">Sell for Naira</button>
+        </div>
+        <p id="tRate" class="text-gold font-semibold text-sm"></p>
+        <label class="block text-xs text-mute">Amount in USDT<input id="tAmt" inputmode="decimal" value="100" class="field px-4 py-3 text-lg font-semibold mt-1"></label>
+        <p class="flex justify-between items-baseline"><span id="tTotalLabel" class="text-mute text-sm"></span><output id="tTotal" class="text-2xl font-extrabold"></output></p>
+        <p id="tLimits" class="text-xs text-mute"></p>
+        <input id="tName" class="field px-4 py-3" placeholder="Full name" aria-label="Full name" autocomplete="name">
+        <input id="tPhone" class="field px-4 py-3" placeholder="Phone number" aria-label="Phone number" inputmode="tel" autocomplete="tel">
+        <label class="block text-xs text-mute">Network<select id="tNet" class="field px-4 py-3 mt-1 text-sm"></select></label>
+        <div id="buyFields"><input id="tWallet" class="field px-4 py-3" placeholder="Your USDT wallet address" aria-label="Your USDT wallet address" autocomplete="off"></div>
+        <div id="sellFields" class="hidden space-y-3">
+          <input id="tBank" class="field px-4 py-3" placeholder="Bank name" aria-label="Bank name">
+          <input id="tAcc" class="field px-4 py-3" placeholder="10-digit account number" aria-label="Account number" inputmode="numeric" maxlength="10">
+          <input id="tAccName" class="field px-4 py-3" placeholder="Account name" aria-label="Account name">
+        </div>
+        <p id="tError" class="text-down text-sm" role="alert"></p>
+        <button id="tSend" class="w-full bg-up text-bg font-bold rounded-xl py-3 disabled:bg-line disabled:text-mute">Trading is not open yet</button>
+      </form>
+      <div class="panel p-5 md:p-6 text-sm text-mute">
+        <h3 class="text-white font-bold mb-3">How it works</h3>
+        <ol class="list-decimal pl-5 space-y-2">
+          <li>Fill the form and send your order to us on WhatsApp.</li>
+          <li>We confirm the rate, the amount and where to send payment.</li>
+          <li>Payment is made and checked.</li>
+          <li>We send your USDT, or pay naira to your bank account.</li>
+        </ol>
+        <h3 class="text-white font-bold mt-6 mb-2">Stay safe</h3>
+        <ul class="list-disc pl-5 space-y-2">
+          <li>Never share your seed phrase, private key, PIN or OTP. We will not ask.</li>
+          <li>Do not send money or crypto until your order is confirmed.</li>
+          <li>Check the wallet address and network. Crypto sent wrongly cannot be reversed.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-line mt-8">
+  <div class="max-w-7xl mx-auto px-4 py-10 grid sm:grid-cols-3 gap-8 text-sm text-mute">
+    <div><h4 class="text-white font-bold mb-2">About</h4><p>NairaCoin Market tracks crypto prices and dollar-to-naira rates for Nigerians and the world.</p></div>
+    <div><h4 class="text-white font-bold mb-2">Disclaimer</h4><p>Not financial advice. Rates are indicative and may differ from what a bank, dealer or exchange offers you. Verify before you trade.</p></div>
+    <div><h4 class="text-white font-bold mb-2">Links</h4>
+      <ul class="space-y-1">
+        <li><a class="hover:text-gold" href="#markets">Markets</a></li>
+        <li><a class="hover:text-gold" href="#naira">Naira Rate</a></li>
+        <li><a class="hover:text-gold" href="https://www.coingecko.com" target="_blank" rel="noopener">Data by CoinGecko</a></li>
+        <li><a class="hover:text-gold" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates by ExchangeRate-API</a></li>
+        <li><a class="hover:text-gold" href="https://www.cbn.gov.ng" target="_blank" rel="noopener">Central Bank of Nigeria</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="text-center text-xs text-mute pb-8">© 2026 NairaCoin Market. All rights reserved.</p>
+</footer>
+
+<script>
+/* Defaults. The admin page (admin.html) publishes settings.json, which overrides these. */
+const CONFIG = {
+  fallbackOfficial: 1399,
+  black: { buy: 1520, sell: 1530 },
+  p2p: 1505,
+  manualAsOf: '23 Dec 2026',
+  notice: '',
+  trade: { open: false, whatsapp: '', buyRate: 1540, sellRate: 1500, min: 10, max: 2000, feePct: 0, networks: ['TRC20', 'BEP20'] }
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CG = 'https://api.coingecko.com/api/v3';
+const safeUrl = u => /^https:\/\//i.test(u || '') ? esc(u) : '';
+
+/* ---------- last real prices seen by this browser ---------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const cached = store.get('nc_market');
+
+const state = {
+  coins: cached?.coins || [], live: false, failed: false, source: cached?.source || '', at: cached?.at || null,
+  cur: 'usd', q: '', shown: 20, sortKey: 'market_cap', sortDir: -1, rateKind: 'official',
+  rate: store.get('nc_rate') || CONFIG.fallbackOfficial, rateLive: false, rateAt: null,
+  p2p: CONFIG.p2p, p2pLive: false, history: [], historyReal: false, trending: null, side: 'buy'
+};
+
+async function getJSON(url) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- formatting ---------- */
+const sym = () => state.cur === 'usd' ? '$' : '₦';
+const conv = v => state.cur === 'usd' ? v : v * state.rate;
+function price(usd) {
+  if (usd == null) return '—';
+  const v = conv(usd);
+  if (v >= 1) return sym() + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return sym() + v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+}
+function compact(v, s) {
+  if (v == null) return '—';
+  return s + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(v);
+}
+const naira = v => '₦' + v.toLocaleString('en-NG', { maximumFractionDigits: 2 });
+function pct(v) {
+  if (v == null || isNaN(v)) return '<span class="text-mute">—</span>';
+  return `<span class="${v >= 0 ? 'text-up' : 'text-down'} font-semibold">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(2)}%</span>`;
+}
+function icon(c, size = 24) {
+  const letter = `<span class="rounded-full bg-line text-gold text-[10px] font-bold inline-flex items-center justify-center shrink-0" style="width:${size}px;height:${size}px">${esc(c.symbol.slice(0, 3).toUpperCase())}</span>`;
+  const src = safeUrl(c.image || c.thumb);
+  return src ? `<img src="${src}" alt="" width="${size}" height="${size}" class="rounded-full shrink-0" loading="lazy">` : letter;
+}
+function spark(arr, up) {
+  if (!arr || arr.length < 2) return '';
+  const min = Math.min(...arr), span = Math.max(...arr) - min || 1;
+  const pts = arr.map((v, i) => `${(i / (arr.length - 1) * 120).toFixed(1)},${(34 - (v - min) / span * 32).toFixed(1)}`).join(' ');
+  return `<svg width="120" height="36" class="inline-block" aria-hidden="true"><polyline fill="none" stroke="${up ? '#16C784' : '#EA3943'}" stroke-width="1.5" points="${pts}"/></svg>`;
+}
+
+/* ---------- markets table ---------- */
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  return state.coins
+    .filter(c => !q || c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q))
+    .sort((a, b) => ((a[state.sortKey] ?? -Infinity) - (b[state.sortKey] ?? -Infinity)) * state.sortDir);
+}
+function renderTable() {
+  const list = filtered();
+  $('coins').innerHTML = list.slice(0, state.shown).map(c => `
+    <tr class="border-b border-line/60">
+      <td class="p-3 text-mute hidden sm:table-cell">${esc(c.market_cap_rank)}</td>
+      <td class="p-3 stick"><div class="flex items-center gap-2">${icon(c)}<div><div class="font-semibold max-w-[110px] sm:max-w-none truncate">${esc(c.name)}</div><div class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</div></div></div></td>
+      <td class="p-3 text-right font-semibold">${price(c.current_price)}</td>
+      <td class="p-3 text-right">${pct(c.price_change_percentage_24h_in_currency)}</td>
+      <td class="p-3 text-right">${pct(c.price_change_percentage_7d_in_currency)}</td>
+      <td class="p-3 text-right">${compact(conv(c.market_cap), sym())}</td>
+      <td class="p-3 text-right">${compact(conv(c.total_volume), sym())}</td>
+      <td class="p-3 text-right">${spark(c.sparkline_in_7d?.price, c.price_change_percentage_7d_in_currency >= 0)}</td>
+    </tr>`).join('') || `<tr><td colspan="8" class="p-8 text-center text-mute">${state.coins.length ? `No coin matches “${esc(state.q)}”.` : state.failed ? 'Could not load live prices. Retrying…' : 'Loading live prices…'}</td></tr>`;
+  $('more').classList.toggle('hidden', state.shown >= list.length);
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    const on = th.dataset.sort === state.sortKey, b = th.firstElementChild;
+    b.textContent = b.textContent.replace(/ [↑↓]$/, '') + (on ? (state.sortDir > 0 ? ' ↑' : ' ↓') : '');
+    th.setAttribute('aria-sort', on ? (state.sortDir > 0 ? 'ascending' : 'descending') : 'none');
+  });
+}
+
+/* ---------- movers ---------- */
+const miniRow = (c, p, chg) => `<li class="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-bg">${icon(c, 22)}
+  <span class="font-semibold text-sm truncate">${esc(c.name)}</span><span class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</span>
+  <span class="ml-auto text-right text-sm"><span class="block">${price(p)}</span><span class="block text-xs">${pct(chg)}</span></span></li>`;
+function renderMovers() {
+  const k = 'price_change_percentage_24h_in_currency';
+  const ranked = state.coins.filter(c => c[k] != null).sort((a, b) => b[k] - a[k]);
+  const row = c => miniRow(c, c.current_price, c[k]);
+  $('gainers').innerHTML = ranked.filter(c => c[k] > 0).slice(0, 5).map(row).join('') || '<li class="text-mute text-sm">No gainers right now.</li>';
+  $('losers').innerHTML = ranked.filter(c => c[k] < 0).slice(-5).reverse().map(row).join('') || '<li class="text-mute text-sm">No losers right now.</li>';
+  const trend = state.trending || ['bitcoin','zcash','solana','hyperliquid','pepe']
+    .map(id => state.coins.find(c => c.id === id)).filter(Boolean)
+    .map(c => ({ ...c, price: c.current_price, chg: c[k] }));
+  $('trending').innerHTML = trend.map(c => miniRow(c, c.price, c.chg)).join('');
+}
+
+/* ---------- global stats ---------- */
+let globalData = null;
+function renderStats() {
+  const g = globalData;
+  const sum = k => state.coins.reduce((s, c) => s + (c[k] || 0), 0);
+  if (!g && !state.coins.length) return;
+  const cap = g ? g.total_market_cap.usd : sum('market_cap');
+  const vol = g ? g.total_volume.usd : sum('total_volume');
+  const dom = g ? g.market_cap_percentage.btc : (state.coins.find(c => c.id === 'bitcoin')?.market_cap || 0) / cap * 100;
+  $('sCap').textContent = compact(conv(cap), sym());
+  $('sCapChg').innerHTML = g ? pct(g.market_cap_change_percentage_24h_usd) : '';
+  $('sVol').textContent = compact(conv(vol), sym());
+  $('sDom').textContent = dom.toFixed(1) + '%';
+  $('domBar').style.width = dom + '%';
+  $('sCoins').textContent = g ? g.active_cryptocurrencies.toLocaleString() : state.coins.length + ' tracked';
+}
+
+/* ---------- naira ---------- */
+const rateFor = kind => kind === 'official' ? state.rate : kind === 'black' ? CONFIG.black.sell : state.p2p;
+const lagos = (d, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', ...o }).format(d);
+const parseNum = s => parseFloat(String(s).replace(/,/g, '')) || 0;
+
+function renderConverter() {
+  const r = rateFor(state.rateKind);
+  $('ngnOut').textContent = '$' + (parseNum($('ngnIn').value) / r).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  $('usdOut').textContent = naira(parseNum($('usdIn').value) * r);
+  const label = { official: 'official rate', black: 'black market selling rate', p2p: 'P2P (USDT) rate' }[state.rateKind];
+  $('convNote').textContent = `Using the ${label}: ${naira(r)} = $1. Fees not included.`;
+}
+function renderRates() {
+  const rates = [state.rate, CONFIG.black.sell, state.p2p];
+  const diff = r => { const d = r - state.rate; return `<span class="${d > 0 ? 'text-down' : d < 0 ? 'text-up' : 'text-mute'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${naira(Math.abs(d))} (${(d / state.rate * 100).toFixed(1)}%)</span>`; };
+  const tr = (label, cells) => `<tr class="border-b border-line/60"><td class="py-3 text-mute">${label}</td>${cells.map(c => `<td class="text-right px-2 font-semibold">${c}</td>`).join('')}</tr>`;
+  $('rateTable').innerHTML =
+    tr('Rate', rates.map(naira)) +
+    tr('vs Official', ['—', diff(rates[1]), diff(rates[2])]) +
+    tr('$100 costs', rates.map(r => naira(r * 100))) +
+    tr('$1,000 costs', rates.map(r => naira(r * 1000)));
+  $('rateNote').textContent = `Official: ${state.rateLive ? 'ExchangeRate-API reference rate (updates daily)' : 'fallback figure, live rate unavailable'}. Black market: indicative dealer quote, sell ${naira(CONFIG.black.sell)} / buy ${naira(CONFIG.black.buy)}, updated manually ${CONFIG.manualAsOf}. P2P: ${state.p2pLive ? 'live USDT/NGN market price on Luno, via CoinGecko' : 'indicative figure as of ' + CONFIG.manualAsOf}. Binance no longer runs a naira P2P market.`;
+  $('heroRate').textContent = naira(state.rate);
+  $('heroSource').textContent = (state.rateLive ? 'Official reference rate' : 'Fallback rate') + ` · Street ${naira(CONFIG.black.sell)}`;
+  const h = state.history;
+  if (state.historyReal && h.length > 1) {
+    const d = state.rate - h[h.length - 2].v;
+    $('heroChange').className = 'mt-2 text-sm font-semibold ' + (d > 0 ? 'text-down' : d < 0 ? 'text-up' : 'text-mute');
+    $('heroChange').textContent = d === 0 ? '● Unchanged from previous day' : `${d > 0 ? '▲' : '▼'} ${naira(Math.abs(d))} · Naira ${d > 0 ? 'weaker' : 'stronger'} than previous day`;
+  } else $('heroChange').textContent = 'Daily change unavailable';
+  $('lastUpdated').textContent = state.rateAt
+    ? `Last updated: ${lagos(state.rateAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} - Lagos`
+    : 'Live rate unavailable - showing fallback figures';
+  renderAgo(); renderConverter();
+}
+function renderAgo() {
+  if (!state.checkedAt) { $('heroAgo').textContent = 'Not yet updated'; return; }
+  const m = Math.floor((Date.now() - state.checkedAt) / 60000);
+  $('heroAgo').textContent = m < 1 ? 'Checked just now' : `Checked ${m} min${m > 1 ? 's' : ''} ago`;
+}
+
+/* ---------- canvas chart ---------- */
+let chartPts = [];
+function drawChart() {
+  $('chartTag').textContent = state.historyReal ? 'Official reference rate' : 'History unavailable right now';
+  const data = state.historyReal ? [...state.history.slice(0, -1), { d: new Date(), v: state.rate }] : [];
+  const cv = $('chart'), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  if (!data.length) { chartPts = []; return; }
+  const vals = data.map(p => p.v), pad = (Math.max(...vals) - Math.min(...vals)) * 0.25 || 5;
+  const min = Math.min(...vals) - pad, max = Math.max(...vals) + pad;
+  const L = 48, R = 12, T = 10, B = 26;
+  chartPts = data.map((p, i) => ({ ...p, x: L + i * (W - L - R) / (data.length - 1), y: T + (1 - (p.v - min) / (max - min)) * (H - T - B) }));
+  x.font = '11px Inter, sans-serif';
+  for (let i = 0; i <= 3; i++) {
+    const y = T + i * (H - T - B) / 3;
+    x.strokeStyle = '#2B3139'; x.beginPath(); x.moveTo(L, y); x.lineTo(W - R, y); x.stroke();
+    x.fillStyle = '#8B949E'; x.textAlign = 'left'; x.fillText(Math.round(max - i * (max - min) / 3).toLocaleString(), 0, y + 4);
+  }
+  x.textAlign = 'center';
+  chartPts.forEach((p, i) => { if (W > 420 || i % 2 === 0) { x.fillStyle = '#8B949E'; x.fillText(lagos(p.d, { day: 'numeric', month: 'short' }), Math.min(p.x, W - 20), H - 6); } });
+  const path = () => { x.beginPath(); chartPts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); };
+  const grad = x.createLinearGradient(0, T, 0, H - B); grad.addColorStop(0, '#F0B90B55'); grad.addColorStop(1, '#F0B90B00');
+  path(); x.lineTo(W - R, H - B); x.lineTo(L, H - B); x.fillStyle = grad; x.fill();
+  path(); x.strokeStyle = '#F0B90B'; x.lineWidth = 2.5; x.lineJoin = 'round'; x.stroke();
+  chartPts.forEach(p => { x.beginPath(); x.arc(p.x, p.y, 3.5, 0, 7); x.fillStyle = '#F0B90B'; x.fill(); });
+}
+$('chart').addEventListener('pointermove', e => {
+  if (!chartPts.length) return;
+  const mx = e.offsetX, p = chartPts.reduce((a, b) => Math.abs(b.x - mx) < Math.abs(a.x - mx) ? b : a);
+  const tip = $('tip'); tip.classList.remove('hidden');
+  tip.textContent = `${lagos(p.d, { day: 'numeric', month: 'short' })}: ${naira(p.v)}`;
+  tip.style.left = Math.max(0, Math.min(p.x - 55, $('chart').clientWidth - 120)) + 'px';
+  tip.style.top = Math.max(0, p.y - 34) + 'px';
+});
+$('chart').addEventListener('pointerleave', () => $('tip').classList.add('hidden'));
+
+/* ---------- news ---------- */
+const SAMPLE_NEWS = [
+  ['Guide: How to read the official, street and P2P naira rates', '#F0B90B', '₦'],
+  ['Guide: Staying safe on P2P trades in Nigeria', '#16C784', '🛡'],
+  ['Explainer: What Bitcoin dominance tells you', '#F7931A', '₿'],
+  ['Explainer: Stablecoins and why Nigerians use USDT', '#26A17B', '₮'],
+  ['Explainer: Market cap versus trading volume', '#627EEA', '📊'],
+  ['Guide: Securing your wallet and seed phrase', '#EA3943', '🔐']
+];
+function sampleImg(color, glyph) {
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".55"/><stop offset="1" stop-color="#0B0E11"/></linearGradient></defs><rect width="600" height="320" fill="#0B0E11"/><rect width="600" height="320" fill="url(#g)"/><text x="300" y="195" font-size="96" text-anchor="middle" fill="#fff">${glyph}</text></svg>`);
+}
+function newsCard(img, title, time, url) {
+  const inner = `<img src="${img}" alt="" class="w-full h-40 object-cover bg-bg"><div class="p-4"><h3 class="font-semibold leading-snug">${esc(title)}</h3><p class="text-xs text-mute mt-2">${esc(time)}</p></div>`;
+  return url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="panel lift overflow-hidden block">${inner}</a>` : `<article class="panel lift overflow-hidden">${inner}</article>`;
+}
+function ago(d) {
+  const m = Math.max(1, Math.round((Date.now() - d) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
+}
+let newsLive = false;
+async function loadNews() {
+  try {
+    const j = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss'));
+    if (j.status !== 'ok' || !j.items?.length) throw new Error('feed');
+    $('newsGrid').innerHTML = j.items.slice(0, 6).map((n, i) => newsCard(
+      safeUrl(n.enclosure?.link || n.thumbnail) || sampleImg(SAMPLE_NEWS[i][1], '📰'),
+      n.title, 'Cointelegraph · ' + ago(new Date(n.pubDate.replace(' ', 'T') + 'Z')), safeUrl(n.link))).join('');
+    $('newsTag').textContent = 'Source: Cointelegraph'; newsLive = true;
+  } catch {
+    if (newsLive) return;
+    $('newsGrid').innerHTML = SAMPLE_NEWS.map(([t, c, g]) => newsCard(sampleImg(c, g), t, 'Sample card')).join('');
+    $('newsTag').textContent = 'Live news unavailable · sample cards';
+  }
+}
+
+/* ---------- data loaders ---------- */
+function setStatus() {
+  const [text, cls] = state.live ? ['Live', 'text-up'] : state.coins.length ? ['Delayed', 'text-gold'] : state.failed ? ['Offline', 'text-down'] : ['Connecting', 'text-gold'];
+  $('status').className = 'flex items-center gap-2 text-xs font-semibold ' + cls;
+  $('statusText').textContent = text;
+  $('marketInfo').textContent = state.at
+    ? `${state.live ? 'Live' : 'Last saved'} prices from ${state.source} · ${lagos(state.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })} Lagos`
+    : state.failed ? 'Could not reach the price services. Retrying…' : 'Loading live prices…';
+}
+function renderAll() { setStatus(); renderTable(); renderMovers(); renderStats(); renderRates(); drawChart(); renderTrade(); }
+
+const num = v => v == null || v === '' ? null : +v;
+const coin = (id, symbol, name, rank, price, cap, vol, d1, d7) => ({ id, symbol: String(symbol).toLowerCase(), name, market_cap_rank: num(rank),
+  current_price: num(price), market_cap: num(cap), total_volume: num(vol), price_change_percentage_24h_in_currency: num(d1), price_change_percentage_7d_in_currency: num(d7) });
+const SOURCES = [
+  ['CoinGecko', () => getJSON(`${CG}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h,7d`)],
+  ['CoinLore', async () => (await getJSON('https://api.coinlore.net/api/tickers/?start=0&limit=100')).data.map(c =>
+    coin(c.nameid, c.symbol, c.name, c.rank, c.price_usd, c.market_cap_usd, c.volume24, c.percent_change_24h, c.percent_change_7d))],
+  ['CoinPaprika', async () => (await getJSON('https://api.coinpaprika.com/v1/tickers')).filter(c => c.rank > 0).sort((a, b) => a.rank - b.rank).slice(0, 100).map(c => {
+    const q = c.quotes.USD;
+    return coin(c.symbol === 'BTC' ? 'bitcoin' : c.id, c.symbol, c.name, c.rank, q.price, q.market_cap, q.volume_24h, q.percent_change_24h, q.percent_change_7d);
+  })]
+];
+let loading = false, retry;
+async function loadMarkets() {
+  if (loading) return;
+  loading = true; clearTimeout(retry);
+  let ok = false;
+  for (const [source, get] of SOURCES) {
+    try {
+      const data = await get();
+      if (!Array.isArray(data) || !data.length || !(data[0].current_price > 0)) continue;
+      Object.assign(state, { coins: data, source, at: Date.now() });
+      store.set('nc_market', { coins: data, source, at: state.at });
+      ok = true; break;
+    } catch {}
+  }
+  state.live = ok; state.failed = !ok; loading = false;
+  if (!ok) retry = setTimeout(loadMarkets, 20000);
+  setStatus(); renderTable(); renderMovers(); renderStats();
+}
+async function loadExtras() {
+  try { globalData = (await getJSON(`${CG}/global`)).data; } catch {}
+  try {
+    const t = (await getJSON(`${CG}/search/trending`)).coins.slice(0, 5);
+    state.trending = t.map(({ item: i }) => ({ symbol: i.symbol, name: i.name, thumb: i.small, price: +i.data?.price || null, chg: i.data?.price_change_percentage_24h?.usd }));
+  } catch {}
+  try {
+    const t = (await getJSON(`${CG}/exchanges/luno/tickers?coin_ids=tether`)).tickers.find(t => t.target === 'NGN');
+    if (t?.last > 500) { state.p2p = t.last; state.p2pLive = true; }
+  } catch {}
+  renderStats(); renderMovers(); renderRates();
+}
+async function loadRate() {
+  try {
+    const j = await getJSON('https://api.exchangerate-api.com/v4/latest/USD');
+    if (!(j.rates?.NGN > 0)) throw new Error('rate');
+    state.rate = j.rates.NGN; state.rateLive = true; state.checkedAt = Date.now();
+    state.rateAt = j.time_last_updated ? new Date(j.time_last_updated * 1000) : new Date();
+    store.set('nc_rate', state.rate);
+  } catch {}
+  renderAll();
+}
+async function loadHistory() {
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 864e5));
+  const res = await Promise.allSettled(days.map(d =>
+    getJSON(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${d.toISOString().slice(0, 10)}/v1/currencies/usd.json`)));
+  const pts = res.map((r, i) => ({ d: days[i], v: r.status === 'fulfilled' ? r.value.usd?.ngn : null })).filter(p => p.v);
+  if (pts.length >= 5) {
+    if (res[6].status !== 'fulfilled') pts.push({ d: days[6], v: pts[pts.length - 1].v });
+    state.history = pts; state.historyReal = true;
+  }
+  renderRates(); drawChart();
+}
+
+/* ---------- admin settings ---------- */
+async function loadSettings() {
+  try {
+    const j = await getJSON('settings.json?t=' + Date.now());
+    const black = { ...CONFIG.black, ...j.black }, trade = { ...CONFIG.trade, ...j.trade };
+    Object.assign(CONFIG, j, { black, trade });
+    if (!state.rateLive) state.rate = store.get('nc_rate') || CONFIG.fallbackOfficial;
+    if (!state.p2pLive) state.p2p = CONFIG.p2p;
+  } catch {}
+  renderAll();
+}
+
+/* ---------- buy / sell ---------- */
+const tradeRate = () => +(state.side === 'buy' ? CONFIG.trade.buyRate : CONFIG.trade.sellRate);
+const isOpen = () => CONFIG.trade.open && /^\d{10,15}$/.test(CONFIG.trade.whatsapp) && tradeRate() > 0;
+function quote() {
+  const usdt = parseNum($('tAmt').value), fee = (+CONFIG.trade.feePct || 0) / 100;
+  const gross = usdt * tradeRate();
+  return { usdt, naira: state.side === 'buy' ? gross * (1 + fee) : gross * (1 - fee) };
+}
+function renderTrade() {
+  const buy = state.side === 'buy', t = CONFIG.trade, q = quote();
+  $('notice').textContent = CONFIG.notice || '';
+  $('notice').hidden = !CONFIG.notice;
+  $('tRate').textContent = `${buy ? 'We sell' : 'We buy'} at ${naira(tradeRate())} / USDT` + (+t.feePct ? ` · ${t.feePct}% fee` : '');
+  $('tTotalLabel').textContent = buy ? 'You pay' : 'You receive';
+  $('tTotal').textContent = naira(q.naira);
+  $('tLimits').textContent = `Minimum ${t.min} USDT · Maximum ${t.max} USDT`;
+  const nets = t.networks.join();
+  if ($('tNet').dataset.list !== nets) {
+    $('tNet').innerHTML = t.networks.map(n => `<option>${esc(n)}</option>`).join(''); $('tNet').dataset.list = nets;
+  }
+  $('buyFields').classList.toggle('hidden', !buy);
+  $('sellFields').classList.toggle('hidden', buy);
+  $('tSend').disabled = !isOpen();
+  $('tSend').textContent = isOpen() ? 'Send order on WhatsApp' : 'Trading is not open yet';
+}
+function submitTrade(e) {
+  e.preventDefault();
+  const q = quote(), t = CONFIG.trade, buy = state.side === 'buy';
+  const v = id => $(id).value.trim(), fail = m => { $('tError').textContent = m; };
+  fail('');
+  if (!isOpen()) return fail('Trading is not open yet.');
+  if (!(q.usdt >= +t.min && q.usdt <= +t.max)) return fail(`Enter between ${t.min} and ${t.max} USDT.`);
+  if (!v('tName') || !/^\+?[\d ]{10,16}$/.test(v('tPhone'))) return fail('Enter your name and a valid phone number.');
+  const net = v('tNet'), lines = [`NEW ${buy ? 'BUY' : 'SELL'} ORDER`, `Ref: NC-${Date.now().toString(36).toUpperCase()}`,
+    `Amount: ${q.usdt} USDT (${net})`, `Rate: ${naira(tradeRate())}`, `${buy ? 'To pay' : 'To receive'}: ${naira(q.naira)}`,
+    `Name: ${v('tName')}`, `Phone: ${v('tPhone')}`];
+  if (buy) {
+    const w = v('tWallet');
+    const ok = net === 'TRC20' ? /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(w) : ['BEP20', 'ERC20'].includes(net) ? /^0x[0-9a-fA-F]{40}$/.test(w) : w.length > 20;
+    if (!ok) return fail(`That is not a valid ${net} wallet address.`);
+    lines.push(`Wallet: ${w}`);
+  } else {
+    if (!v('tBank') || !v('tAccName') || !/^\d{10}$/.test(v('tAcc'))) return fail('Enter your bank, account name and 10-digit account number.');
+    lines.push(`Bank: ${v('tBank')}`, `Account: ${v('tAcc')}`, `Account name: ${v('tAccName')}`);
+  }
+  window.open(`https://wa.me/${t.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+}
+
+/* ---------- events ---------- */
+function setQuery(v, from) {
+  state.q = v; state.shown = 20;
+  ['topSearch', 'filter'].forEach(id => { if (id !== from) $(id).value = v; });
+  renderTable();
+}
+$('filter').addEventListener('input', e => setQuery(e.target.value, 'filter'));
+$('topSearch').addEventListener('input', e => setQuery(e.target.value, 'topSearch'));
+$('topSearch').addEventListener('keydown', e => { if (e.key === 'Enter') $('markets').scrollIntoView(); });
+$('more').addEventListener('click', () => { state.shown += 20; renderTable(); });
+document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  state.sortDir = state.sortKey === k ? -state.sortDir : -1; state.sortKey = k; renderTable();
+}));
+function segment(id, attr, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...$(id).children].forEach(c => c.classList.toggle('on', c === b));
+    fn(b.dataset[attr]);
+  });
+}
+segment('curSeg', 'cur', v => { state.cur = v; renderTable(); renderMovers(); renderStats(); });
+segment('rateSeg', 'rate', v => { state.rateKind = v; renderConverter(); });
+$('ngnIn').addEventListener('input', renderConverter);
+$('usdIn').addEventListener('input', renderConverter);
+document.querySelectorAll('.quick').forEach(b => b.addEventListener('click', () => {
+  $('usdIn').value = b.dataset.amt;
+  $('ngnIn').value = Math.round(b.dataset.amt * rateFor(state.rateKind)).toLocaleString('en-US');
+  renderConverter();
+}));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
+
+$('tradeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...$('tradeSeg').children].forEach(c => c.classList.toggle('on', c === b));
+  state.side = b.dataset.side; $('tError').textContent = ''; renderTrade();
+});
+$('tAmt').addEventListener('input', renderTrade);
+$('tradeForm').addEventListener('submit', submitTrade);
+
+/* ---------- start + auto refresh ---------- */
+renderAll(); loadNews();
+loadSettings().then(loadRate).then(loadHistory); loadMarkets(); loadExtras();
+setInterval(() => { if (!document.hidden) loadMarkets(); }, 60000);
+setInterval(renderAgo, 30000);
+setInterval(loadSettings, 5 * 60000);
+setInterval(loadExtras, 5 * 60000);
+setInterval(loadRate, 10 * 60000);
+setInterval(loadHistory, 60 * 60000);
+setInterval(loadNews, 15 * 60000);
+</script>
+</body>
+</html>
