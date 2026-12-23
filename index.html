@@ -40,6 +40,9 @@
   .xscroll::-webkit-scrollbar-track { background:#0B0E11; }
   .xscroll::-webkit-scrollbar-thumb { background:#F0B90B; border-radius:8px; border:2px solid #0B0E11; }
   @supports not selector(::-webkit-scrollbar) { .xscroll { scrollbar-color:#F0B90B #0B0E11; } }
+  .skel { display:inline-block; width:6rem; height:.8em; border-radius:6px; background:#2B3139; animation:blink 1.2s ease-in-out infinite alternate; }
+  @keyframes blink { to { opacity:.4; } }
+  @media (prefers-reduced-motion:reduce){ .skel{animation:none} }
   .stick { position:sticky; left:0; background:#1A1E23; z-index:1; }
   :focus-visible { outline:2px solid #F0B90B; outline-offset:2px; }
 </style>
@@ -79,16 +82,16 @@
       <div class="lg:col-span-2 lg:order-2 panel p-6 !border-gold/50 bg-gradient-to-br from-gold/10 to-transparent">
         <p class="text-sm font-semibold text-gold">Dollar to Naira Today</p>
         <div class="flex items-end flex-wrap gap-x-3 mt-2">
-          <span id="heroRate" class="text-4xl md:text-5xl font-extrabold">₦—</span><span class="text-mute font-semibold pb-1">/ $1</span>
+          <span id="heroRate" class="text-4xl md:text-5xl font-extrabold"><span class="skel" aria-label="Loading"></span></span><span class="text-mute font-semibold pb-1">/ $1</span>
         </div>
-        <p id="heroChange" class="mt-2 text-sm font-semibold text-mute">—</p>
+        <p id="heroChange" hidden class="mt-2 text-sm font-semibold text-mute"></p>
         <p class="mt-3 text-xs text-mute"><span id="heroSource">Loading rate…</span> · <span id="heroAgo"></span></p>
       </div>
       <div class="lg:col-span-3 lg:order-1 grid grid-cols-2 gap-4 order-first">
-        <div class="panel lift p-4"><p class="text-xs text-mute">Total Market Cap</p><p id="sCap" class="text-xl md:text-2xl font-bold mt-1">—</p><p id="sCapChg" class="text-xs font-semibold"></p></div>
-        <div class="panel lift p-4"><p class="text-xs text-mute">24h Volume</p><p id="sVol" class="text-xl md:text-2xl font-bold mt-1">—</p></div>
-        <div class="panel lift p-4"><p class="text-xs text-mute">BTC Dominance</p><p id="sDom" class="text-xl md:text-2xl font-bold mt-1">—</p><div class="h-1.5 bg-line rounded mt-2"><div id="domBar" class="h-1.5 bg-gold rounded" style="width:0"></div></div></div>
-        <div class="panel lift p-4"><p class="text-xs text-mute">Active Coins</p><p id="sCoins" class="text-xl md:text-2xl font-bold mt-1">—</p></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">Total Market Cap</p><p id="sCap" class="text-xl md:text-2xl font-bold mt-1"><span class="skel" aria-label="Loading"></span></p><p id="sCapChg" class="text-xs font-semibold"></p></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">24h Volume</p><p id="sVol" class="text-xl md:text-2xl font-bold mt-1"><span class="skel" aria-label="Loading"></span></p></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">BTC Dominance</p><p id="sDom" class="text-xl md:text-2xl font-bold mt-1"><span class="skel" aria-label="Loading"></span></p><div class="h-1.5 bg-line rounded mt-2"><div id="domBar" class="h-1.5 bg-gold rounded" style="width:0"></div></div></div>
+        <div class="panel lift p-4"><p class="text-xs text-mute">Active Coins</p><p id="sCoins" class="text-xl md:text-2xl font-bold mt-1"><span class="skel" aria-label="Loading"></span></p></div>
       </div>
     </div>
   </div>
@@ -136,7 +139,7 @@
   <!-- SECTION 1: NAIRA BOARD -->
   <section id="naira">
     <h2 class="text-xl font-bold">Naira to Dollar Live Board</h2>
-    <p id="lastUpdated" class="text-xs text-mute mb-4">Last updated: —</p>
+    <p id="lastUpdated" class="text-xs text-mute mb-4">Updating…</p>
     <div class="grid lg:grid-cols-2 gap-4">
       <div id="converter" class="panel p-5 md:p-6 scroll-mt-32">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -256,12 +259,16 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 const cached = store.get('nc_market_v2');
+const savedRate = store.get('nc_rate_v2');       // { rate, rateAt, checkedAt }
+const savedHistory = store.get('nc_history');    // [{ d, v }]
 
 const state = {
   coins: cached?.coins || [], live: false, failed: false, source: cached?.source || '', at: cached?.at || null,
   cur: 'usd', q: '', shown: 20, sortKey: 'market_cap', sortDir: -1, rateKind: 'official',
-  rate: store.get('nc_rate') || CONFIG.fallbackOfficial, rateLive: false, rateAt: null,
-  p2p: CONFIG.p2p, p2pLive: false, history: [], historyReal: false, trending: store.get('nc_trending'), side: 'buy'
+  rate: savedRate?.rate || CONFIG.fallbackOfficial, rateLive: !!savedRate,
+  rateAt: savedRate ? new Date(savedRate.rateAt) : null, checkedAt: savedRate?.checkedAt || null,
+  p2p: store.get('nc_p2p') || CONFIG.p2p, p2pLive: !!store.get('nc_p2p'),
+  history: (savedHistory || []).map(p => ({ d: new Date(p.d), v: p.v })), historyReal: !!savedHistory, trending: store.get('nc_trending'), side: 'buy'
 };
 
 async function getJSON(url) {
@@ -402,18 +409,20 @@ function renderRates() {
   $('heroRate').textContent = naira(state.rate);
   $('heroSource').textContent = state.rateLive ? 'Official rate from ExchangeRate-API' : 'Saved official rate (live rate unavailable)';
   const h = state.history;
-  if (state.historyReal && h.length > 1) {
+  const recent = state.historyReal && h.length > 1 && Date.now() - h[h.length - 1].d < 36 * 3600000;
+  $('heroChange').hidden = !recent;
+  if (recent) {
     const d = state.rate - h[h.length - 2].v;
     $('heroChange').className = 'mt-2 text-sm font-semibold ' + (d > 0 ? 'text-down' : d < 0 ? 'text-up' : 'text-mute');
     $('heroChange').textContent = d === 0 ? '● Unchanged from previous day' : `${d > 0 ? '▲' : '▼'} ${naira(Math.abs(d))} · Naira ${d > 0 ? 'weaker' : 'stronger'} than previous day`;
-  } else $('heroChange').textContent = 'Daily change unavailable';
+  }
   $('lastUpdated').textContent = state.rateAt
     ? `Last updated: ${lagos(state.rateAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} - Lagos`
-    : 'Live rate unavailable - showing fallback figures';
+    : 'Last saved official rate';
   renderAgo(); renderConverter();
 }
 function renderAgo() {
-  if (!state.checkedAt) { $('heroAgo').textContent = 'Not yet updated'; return; }
+  if (!state.checkedAt) { $('heroAgo').textContent = 'Updating…'; return; }
   const m = Math.floor((Date.now() - state.checkedAt) / 60000);
   $('heroAgo').textContent = m < 1 ? 'Checked just now' : `Checked ${m} min${m > 1 ? 's' : ''} ago`;
 }
@@ -421,7 +430,7 @@ function renderAgo() {
 /* ---------- canvas chart ---------- */
 let chartPts = [];
 function drawChart() {
-  $('chartTag').textContent = state.historyReal ? 'Past days approximate · today: official rate' : 'History unavailable right now';
+  $('chartTag').textContent = state.historyReal ? 'Past days approximate · today: official rate' : 'Loading history…';
   const data = state.historyReal ? [...state.history.slice(0, -1), { d: new Date(), v: state.rate }] : [];
   const cv = $('chart'), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -480,15 +489,19 @@ async function loadNews() {
   try {
     const j = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss'));
     if (j.status !== 'ok' || !j.items?.length) throw new Error('feed');
-    $('newsGrid').innerHTML = j.items.slice(0, 6).map((n, i) => newsCard(
-      safeUrl(n.enclosure?.link || n.thumbnail) || sampleImg(SAMPLE_NEWS[i][1], '📰'),
-      n.title, 'Cointelegraph · ' + ago(new Date(n.pubDate.replace(' ', 'T') + 'Z')), safeUrl(n.link))).join('');
-    $('newsTag').textContent = 'Source: Cointelegraph'; newsLive = true;
+    store.set('nc_news', j.items.slice(0, 6));
+    showNews(j.items.slice(0, 6));
   } catch {
     if (newsLive) return;
     $('newsGrid').innerHTML = SAMPLE_NEWS.map(([t, c, g]) => newsCard(sampleImg(c, g), t, 'Sample card')).join('');
     $('newsTag').textContent = 'Live news unavailable · sample cards';
   }
+}
+function showNews(items) {
+    $('newsGrid').innerHTML = items.map((n, i) => newsCard(
+      safeUrl(n.enclosure?.link || n.thumbnail) || sampleImg(SAMPLE_NEWS[i][1], '📰'),
+      n.title, 'Cointelegraph · ' + ago(new Date(n.pubDate.replace(' ', 'T') + 'Z')), safeUrl(n.link))).join('');
+    $('newsTag').textContent = 'Source: Cointelegraph'; newsLive = true;
 }
 
 /* ---------- data loaders ---------- */
@@ -530,7 +543,7 @@ async function loadExtras() {
   } catch {}
   try {
     const t = (await getJSON(`${CG}/exchanges/luno/tickers?coin_ids=tether`)).tickers.find(t => t.target === 'NGN');
-    if (t?.last > 500) { state.p2p = t.last; state.p2pLive = true; }
+    if (t?.last > 500) { state.p2p = t.last; state.p2pLive = true; store.set('nc_p2p', t.last); }
   } catch {}
   renderStats(); renderMovers(); renderRates();
 }
@@ -540,7 +553,7 @@ async function loadRate() {
     if (!(j.rates?.NGN > 0)) throw new Error('rate');
     state.rate = j.rates.NGN; state.rateLive = true; state.checkedAt = Date.now();
     state.rateAt = j.time_last_updated ? new Date(j.time_last_updated * 1000) : new Date();
-    store.set('nc_rate', state.rate);
+    store.set('nc_rate_v2', { rate: state.rate, rateAt: state.rateAt, checkedAt: state.checkedAt });
   } catch {}
   renderAll();
 }
@@ -552,6 +565,7 @@ async function loadHistory() {
   if (pts.length >= 5) {
     if (res[6].status !== 'fulfilled') pts.push({ d: days[6], v: pts[pts.length - 1].v });
     state.history = pts; state.historyReal = true;
+    store.set('nc_history', pts);
   }
   renderRates(); drawChart();
 }
@@ -562,7 +576,7 @@ async function loadSettings() {
     const j = await getJSON('settings.json?t=' + Date.now());
     const black = { ...CONFIG.black, ...j.black }, trade = { ...CONFIG.trade, ...j.trade };
     Object.assign(CONFIG, j, { black, trade });
-    if (!state.rateLive) state.rate = store.get('nc_rate') || CONFIG.fallbackOfficial;
+    if (!state.rateLive) state.rate = CONFIG.fallbackOfficial;
     if (!state.p2pLive) state.p2p = CONFIG.p2p;
   } catch {}
   renderAll();
@@ -640,8 +654,10 @@ $('tAmt').addEventListener('input', e => { commas(e.target); renderTrade(); });
 $('waitForm').addEventListener('submit', joinWaitlist);
 
 /* ---------- start + auto refresh ---------- */
-renderAll(); loadNews();
-loadSettings().then(loadRate).then(loadHistory); loadMarkets(); loadExtras();
+renderAll();
+const savedNews = store.get('nc_news');
+if (savedNews) showNews(savedNews);
+loadSettings(); loadRate(); loadHistory(); loadMarkets(); loadExtras(); loadNews();
 setInterval(() => { if (!document.hidden) loadMarkets(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMarkets(); });
 setInterval(renderAgo, 30000);
