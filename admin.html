@@ -51,6 +51,7 @@
       <label>Official fallback (₦)<input id="fallbackOfficial" type="number"></label>
       <label>Rates date<input id="manualAsOf"></label>
     </div>
+    <label style="margin-top:12px">Waitlist form link (Formspree)<input id="waitlistUrl" placeholder="https://formspree.io/f/…"></label>
     <label style="margin-top:12px">Announcement banner (leave empty to hide)<textarea id="notice" rows="2"></textarea></label>
   </section>
 
@@ -85,7 +86,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const DEFAULTS = { fallbackOfficial: 1399, black: { buy: 1520, sell: 1530 }, p2p: 1505, manualAsOf: '23 Dec 2026', notice: '',
+const DEFAULTS = { fallbackOfficial: 1399, black: { buy: 1520, sell: 1530 }, p2p: 1505, manualAsOf: '23 Dec 2026', notice: '', waitlistUrl: '',
   trade: { open: false, whatsapp: '', buyRate: 1540, sellRate: 1500, min: 10, max: 2000, feePct: 0, networks: ['TRC20', 'BEP20'] } };
 const NUMS = ['buyRate', 'sellRate', 'min', 'max', 'feePct'];
 const store = {
@@ -99,7 +100,7 @@ function fill(c) {
   $('open').value = String(t.open); $('whatsapp').value = t.whatsapp; $('networks').value = t.networks.join(', ');
   NUMS.forEach(k => $(k).value = t[k]);
   $('blackSell').value = b.sell; $('blackBuy').value = b.buy;
-  ['p2p', 'fallbackOfficial', 'manualAsOf', 'notice'].forEach(k => $(k).value = all[k]);
+  ['p2p', 'fallbackOfficial', 'manualAsOf', 'notice', 'waitlistUrl'].forEach(k => $(k).value = all[k]);
   margin();
 }
 function collect() {
@@ -108,7 +109,7 @@ function collect() {
   NUMS.forEach(k => trade[k] = Number($(k).value));
   const c = { trade, black: { sell: Number($('blackSell').value), buy: Number($('blackBuy').value) },
     p2p: Number($('p2p').value), fallbackOfficial: Number($('fallbackOfficial').value),
-    manualAsOf: $('manualAsOf').value.trim(), notice: $('notice').value.trim() };
+    manualAsOf: $('manualAsOf').value.trim(), notice: $('notice').value.trim(), waitlistUrl: $('waitlistUrl').value.trim() };
   if ([trade.buyRate, trade.sellRate, c.black.sell, c.black.buy, c.p2p, c.fallbackOfficial].some(n => !(n > 0))) throw new Error('Every rate must be above zero.');
   if (!(trade.min > 0 && trade.max >= trade.min)) throw new Error('Check the minimum and maximum.');
   if (!(trade.feePct >= 0 && trade.feePct < 20)) throw new Error('Fee must be between 0 and 20%.');
