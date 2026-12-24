@@ -125,6 +125,7 @@
         </table>
       </div>
     </div>
+    <p class="text-xs text-gold mt-2 text-center">Tap a coin to see its chart</p>
     <p id="marketInfo" class="text-xs text-mute mt-3 text-center">Loading live prices…</p>
     <p class="md:hidden text-xs text-mute mt-1 text-center">Swipe the table sideways if a column is cut off →</p>
   </section>
@@ -213,6 +214,37 @@
     </div>
   </section>
 </main>
+
+<!-- COIN PAGE -->
+<div id="detail" hidden class="fixed inset-0 z-50 bg-bg overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div class="max-w-3xl mx-auto px-4 pb-10">
+    <div class="sticky top-0 bg-bg py-3 flex items-center justify-between z-10">
+      <button id="dBack" class="panel px-4 py-2 text-sm font-semibold">← Back</button>
+      <div class="seg bg-card rounded-xl p-1 flex" id="dCur"><button data-cur="usd">USD $</button><button data-cur="ngn">NGN ₦</button></div>
+    </div>
+    <div class="flex items-center gap-2"><span id="dIcon"></span><h2 id="dName" class="text-lg font-bold"></h2><span id="dSym" class="text-mute text-sm"></span><span id="dRank" class="text-xs bg-card rounded px-2 py-0.5 text-mute"></span></div>
+    <div class="flex flex-wrap items-baseline gap-x-3 mt-2"><span id="dPrice" class="text-3xl font-extrabold"></span><span id="dChg" class="text-sm"></span></div>
+
+    <div class="flex flex-wrap justify-between gap-2 mt-5">
+      <div class="seg bg-card rounded-xl p-1 flex" id="dRange"><button data-days="1" class="on">24h</button><button data-days="7">1W</button><button data-days="30">1M</button><button data-days="365">1Y</button></div>
+      <div class="seg bg-card rounded-xl p-1 flex" id="dKind"><button data-kind="prices" class="on">Price</button><button data-kind="market_caps">Market cap</button></div>
+    </div>
+    <div class="relative mt-3">
+      <canvas id="dChart" class="w-full" style="height:300px;touch-action:pan-y" role="img" aria-label="Coin chart"></canvas>
+      <div id="dMsg" class="absolute inset-0 flex items-center justify-center text-sm text-mute pointer-events-none"></div>
+      <div id="dTip" hidden class="absolute pointer-events-none bg-card border border-line rounded-lg px-2 py-1 text-xs whitespace-nowrap"></div>
+    </div>
+
+    <h3 id="dConvTitle" class="font-bold mt-6 mb-2"></h3>
+    <div class="panel p-3 space-y-2">
+      <label class="flex items-center gap-3"><span id="dCoinLabel" class="w-14 text-sm text-mute"></span><input id="dQty" inputmode="decimal" class="field px-3 py-2 text-right font-semibold" value="1"></label>
+      <label class="flex items-center gap-3"><span id="dFiatLabel" class="w-14 text-sm text-mute"></span><input id="dFiat" inputmode="decimal" class="field px-3 py-2 text-right font-semibold"></label>
+    </div>
+
+    <h3 id="dStatsTitle" class="font-bold mt-6 mb-2"></h3>
+    <dl id="dStats" class="panel px-4 text-sm"></dl>
+  </div>
+</div>
 
 <footer class="border-t border-line mt-8">
   <div class="max-w-7xl mx-auto px-4 py-10 grid sm:grid-cols-3 gap-8 text-sm text-mute">
@@ -321,7 +353,7 @@ function filtered() {
 function renderTable() {
   const list = filtered();
   $('coins').innerHTML = list.map(c => `
-    <tr class="border-b border-line/60">
+    <tr class="border-b border-line/60 cursor-pointer" data-coin="${esc(c.id)}" tabindex="0" aria-label="Open ${esc(c.name)} chart">
       <td class="p-3 text-mute hidden md:table-cell">${esc(c.market_cap_rank)}</td>
       <td class="px-1.5 py-2.5 md:p-3 stick min-w-[140px]"><div class="flex items-center gap-1.5 md:gap-2">${icon(c, 20)}<div><div class="font-semibold text-[13px] md:text-sm">${esc(c.name)}</div><div class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</div></div></div></td>
       <td class="px-0.5 py-2.5 md:p-3 text-right font-semibold">${price(c.current_price)}</td>
@@ -339,7 +371,7 @@ function renderTable() {
 }
 
 /* ---------- movers ---------- */
-const miniRow = (c, p, chg) => `<li class="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-bg">${icon(c, 22)}
+const miniRow = (c, p, chg) => `<li ${state.coins.some(x => x.id === c.id) ? `data-coin="${esc(c.id)}" tabindex="0" style="cursor:pointer"` : ''} class="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-bg">${icon(c, 22)}
   <span class="font-semibold text-sm truncate">${esc(c.name)}</span><span class="text-xs text-mute">${esc(c.symbol.toUpperCase())}</span>
   <span class="ml-auto text-right text-sm"><span class="block">${price(p)}</span><span class="block text-xs">${pct(chg)}</span></span></li>`;
 function renderMovers() {
@@ -533,6 +565,7 @@ async function loadMarkets() {
   } catch {}
   state.live = ok; state.failed = !ok; loading = false;
   setStatus(); renderTable(); renderMovers(); renderStats();
+  if ($('detail').hidden) route(); else renderDetail();
 }
 async function loadExtras() {
   try { globalData = (await getJSON(`${CG}/global`)).data; store.set('nc_global', globalData); } catch {}
@@ -653,10 +686,125 @@ $('tradeSeg').addEventListener('click', e => {
 $('tAmt').addEventListener('input', e => { commas(e.target); renderTrade(); });
 $('waitForm').addEventListener('submit', joinWaitlist);
 
+/* ---------- coin page ---------- */
+const view = { id: null, days: 1, kind: 'prices', pts: [], edited: 'dQty' };
+const charts = store.get('nc_charts') || {};
+const coinNow = () => state.coins.find(c => c.id === view.id);
+const trim = (n, d) => n ? n.toLocaleString('en-US', { maximumFractionDigits: d }) : '';
+
+function convertCoin() {
+  const c = coinNow(); if (!c) return;
+  const unit = conv(c.current_price);
+  if (view.edited === 'dQty') $('dFiat').value = trim(parseNum($('dQty').value) * unit, unit < 1 ? 8 : 2);
+  else $('dQty').value = trim(parseNum($('dFiat').value) / unit, 8);
+}
+function renderDetail() {
+  const c = coinNow(); if (!c || $('detail').hidden) return;
+  const s = c.symbol.toUpperCase(), big = v => v ? compact(conv(v), sym()) : '—', qty = v => v ? compact(v, '') + ' ' + esc(s) : '—';
+  $('dIcon').innerHTML = icon(c, 28); $('dName').textContent = c.name; $('dSym').textContent = s; $('dRank').textContent = '#' + c.market_cap_rank;
+  $('dPrice').textContent = price(c.current_price);
+  $('dChg').innerHTML = pct(c.price_change_percentage_24h_in_currency) + ' <span class="text-mute">(24h)</span>';
+  $('dConvTitle').textContent = `${s} to ${state.cur.toUpperCase()} converter`;
+  $('dCoinLabel').textContent = s; $('dFiatLabel').textContent = state.cur.toUpperCase();
+  $('dStatsTitle').textContent = `${c.name} statistics`;
+  const rows = [['Market cap', big(c.market_cap)], ['Volume (24h)', big(c.total_volume)],
+    ['Volume / Market cap', c.market_cap ? (c.total_volume / c.market_cap * 100).toFixed(2) + '%' : '—'],
+    ['24h high', c.high_24h ? price(c.high_24h) : '—'], ['24h low', c.low_24h ? price(c.low_24h) : '—'],
+    ['Fully diluted value', big(c.fully_diluted_valuation)], ['Circulating supply', qty(c.circulating_supply)],
+    ['Total supply', qty(c.total_supply)], ['Max supply', c.max_supply ? qty(c.max_supply) : 'No limit listed'],
+    ['All-time high', c.ath ? price(c.ath) : '—']];
+  $('dStats').innerHTML = rows.filter(r => r[1] !== '—').map(([k, v]) => `<div class="flex justify-between gap-3 py-3 border-b border-line/60"><dt class="text-mute">${k}</dt><dd class="font-semibold text-right">${v}</dd></div>`).join('');
+  $('dCur').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.cur === state.cur));
+  convertCoin(); drawCoin();
+}
+
+// saved chart first; for 24h and 1W the table's own 7-day line can fill in while loading
+function chartData() {
+  const saved = charts[`${view.id}:${view.days}`];
+  if (saved) return saved[view.kind] || [];
+  const line = coinNow()?.sparkline_in_7d?.price;
+  if (view.kind !== 'prices' || view.days > 7 || !line?.length) return [];
+  const part = view.days === 1 ? line.slice(-25) : line, end = state.at || Date.now();
+  return part.map((v, i) => [end - (part.length - 1 - i) * 3600000, v]);
+}
+function drawCoin(failed) {
+  const cv = $('dChart'), W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const data = chartData().filter(p => p[1] > 0);
+  $('dMsg').textContent = data.length > 1 ? '' : failed ? 'Chart not available right now. Try again in a minute.' : 'Loading chart…';
+  view.pts = []; $('dTip').hidden = true;
+  if (data.length < 2) return;
+  const vals = data.map(p => conv(p[1])), min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+  const T = 10, B = 24, color = vals[vals.length - 1] >= vals[0] ? '#16C784' : '#EA3943';
+  const label = v => view.kind === 'prices' && v < 10000 ? price(state.cur === 'usd' ? v : v / state.rate) : compact(v, sym());
+  view.pts = data.map((p, i) => ({ t: p[0], v: vals[i], x: i / (data.length - 1) * W, y: T + (1 - (vals[i] - min) / span) * (H - T - B), text: label(vals[i]) }));
+  const path = () => { x.beginPath(); view.pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); };
+  const g = x.createLinearGradient(0, T, 0, H - B); g.addColorStop(0, color + '55'); g.addColorStop(1, color + '00');
+  path(); x.lineTo(W, H - B); x.lineTo(0, H - B); x.fillStyle = g; x.fill();
+  path(); x.strokeStyle = color; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
+  x.font = '11px Inter, sans-serif'; x.fillStyle = '#8B949E';
+  x.textAlign = 'right'; x.fillText(label(max), W, T + 8); x.fillText(label(min), W, H - B - 4);
+  const when = t => lagos(t, view.days === 1 ? { hour: 'numeric', hour12: true } : view.days === 365 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
+  [['left', 0], ['center', 0.5], ['right', 1]].forEach(([align, f]) => { x.textAlign = align; x.fillText(when(data[Math.round(f * (data.length - 1))][0]), f * W, H - 6); });
+}
+async function loadChart() {
+  const id = view.id, days = view.days, key = `${id}:${days}`;
+  drawCoin();
+  if (charts[key] && Date.now() - charts[key].at < 5 * 60000) return;
+  try {
+    const j = await getJSON(`${CG}/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`);
+    if (!j.prices?.length) throw new Error('empty');
+    const thin = a => a.filter((_, i) => i % Math.ceil(a.length / 200) === 0 || i === a.length - 1);
+    charts[key] = { at: Date.now(), prices: thin(j.prices), market_caps: thin(j.market_caps || []) };
+    Object.keys(charts).sort((a, b) => charts[b].at - charts[a].at).slice(30).forEach(k => delete charts[k]);
+    store.set('nc_charts', charts);
+    if (view.id === id && view.days === days) drawCoin();
+  } catch { if (view.id === id && view.days === days) drawCoin(true); }
+}
+
+// the address holds the open coin, so the phone's Back button closes the page
+let openedHere = false;
+function route() {
+  const m = location.hash.match(/^#coin\/([a-z0-9-]+)$/), id = m?.[1];
+  const found = id && state.coins.some(c => c.id === id);
+  const changed = found && (view.id !== id || $('detail').hidden);
+  $('detail').hidden = !found;
+  document.body.style.overflow = found ? 'hidden' : '';
+  if (!found) return;
+  view.id = id;
+  if (changed) { $('detail').scrollTop = 0; $('dQty').value = '1'; view.edited = 'dQty'; }
+  renderDetail();
+  if (changed) loadChart();
+}
+const openCoin = el => { openedHere = true; location.hash = 'coin/' + el.dataset.coin; };
+document.addEventListener('click', e => { const el = e.target.closest('[data-coin]'); if (el) openCoin(el); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset?.coin) openCoin(e.target);
+  if (e.key === 'Escape' && !$('detail').hidden) $('dBack').click();
+});
+$('dBack').addEventListener('click', () => { if (openedHere) history.back(); else { history.replaceState(null, '', location.pathname); route(); } });
+window.addEventListener('hashchange', route);
+segment('dRange', 'days', v => { view.days = +v; loadChart(); });
+segment('dKind', 'kind', v => { view.kind = v; drawCoin(); });
+$('dCur').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('curSeg').querySelector(`[data-cur="${b.dataset.cur}"]`).click(); renderDetail(); } });
+['dQty', 'dFiat'].forEach(id => $(id).addEventListener('input', () => { view.edited = id; convertCoin(); }));
+function point(e) {
+  if (!view.pts.length) return;
+  const p = view.pts.reduce((a, b) => Math.abs(b.x - e.offsetX) < Math.abs(a.x - e.offsetX) ? b : a);
+  const tip = $('dTip'); tip.hidden = false;
+  tip.textContent = `${lagos(p.t, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true })} · ${p.text}`;
+  tip.style.left = Math.max(0, Math.min(p.x - 80, $('dChart').clientWidth - tip.offsetWidth)) + 'px';
+  tip.style.top = Math.max(0, p.y - 36) + 'px';
+}
+['pointerdown', 'pointermove'].forEach(n => $('dChart').addEventListener(n, point));
+window.addEventListener('resize', () => { if (!$('detail').hidden) drawCoin(); });
+
 /* ---------- start + auto refresh ---------- */
 renderAll();
 const savedNews = store.get('nc_news');
 if (savedNews) showNews(savedNews);
+route();
 loadSettings(); loadRate(); loadHistory(); loadMarkets(); loadExtras(); loadNews();
 setInterval(() => { if (!document.hidden) loadMarkets(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMarkets(); });
